@@ -1,0 +1,22 @@
+<%- include('partials/header') %>
+
+<h2 class="font-display rise-in" style="margin-bottom:4px;">
+    Welcome back, <%= user.full_name.split(' ')[0] %> 👋
+</h2>
+<p style="color:var(--muted-foreground);margin-bottom:24px;font-size:13.5px;">
+    Signed in as <%= ucfirst(user.role) %>. Phase 0 (setup) is complete —
+    Patients, Appointments, Clinical, Billing, Notifications, and Reports
+    modules will populate this dashboard as each phase is built.
+</p>
+
+<div class="card rise-in" style="max-width:480px;">
+    <strong>System status</strong>
+    <p style="color:var(--muted-foreground);font-size:13px;margin-top:6px;">
+        ✅ Database connected (in-memory store)<br>
+        ✅ Authentication working<br>
+        ✅ Role-based access enforced<br>
+        ⏳ Awaiting Phase 1 — Patient Management
+    </p>
+</div>
+
+<%- include('partials/footer') %>

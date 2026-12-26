@@ -1,0 +1,5 @@
+{
+  "name": "Dora's Dental Gem",
+  "description": "Dental Clinic Management System managing staff authentication, role-based access, patient records, appointments, clinical records, billing, and notifications.",
+  "requestFramePermissions": []
+}

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= pageTitle %> · <%= appName %></title>
+    <meta name="description" content="Dental Clinic Management System managing staff authentication, role-based access, patient records, appointments, clinical records, billing, and notifications.">
+    <meta property="og:title" content="<%= pageTitle %> · <%= appName %>">
+    <meta property="og:description" content="Dental Clinic Management System managing staff authentication, role-based access, patient records, appointments, clinical records, billing, and notifications.">
+
+    <!-- Fonts used by the mockup theme: Sora for headings, Manrope for body text -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Lucide icon library (static SVG icons via CDN, no React needed) -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
+    <link rel="stylesheet" href="<%= baseUrl %>/assets/css/style.css">
+</head>
+<body>
+
+<div class="app-shell">
+    <!-- ===================== SIDEBAR ===================== -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <i data-lucide="gem" class="sidebar-brand-icon"></i>
+            <div>
+                <div class="sidebar-brand-name"><%= appName %></div>
+                <div class="sidebar-brand-tagline">Gentle care, brilliant smiles</div>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <% for (const item of menuItems) { %>
+                <% if (item.roles.includes(user.role)) { %>
+                    <a href="<%= baseUrl %><%= item.href %>"
+                       class="sidebar-link <%= pageTitle === item.label ? 'active' : '' %>">
+                        <i data-lucide="<%= item.icon %>"></i>
+                        <span><%= item.label %></span>
+                    </a>
+                <% } %>
+            <% } %>
+        </nav>
+
+        <div class="sidebar-user">
+            <div class="sidebar-user-avatar"><%= user.full_name.substring(0, 2).toUpperCase() %></div>
+            <div>
+                <div class="sidebar-user-name"><%= user.full_name %></div>
+                <div class="sidebar-user-role"><%= ucfirst(user.role) %></div>
+            </div>
+            <a href="<%= baseUrl %>/auth/logout.php" title="Log out" class="sidebar-logout">
+                <i data-lucide="log-out"></i>
+            </a>
+        </div>
+    </aside>
+
+    <!-- ===================== MAIN CONTENT ===================== -->
+    <main class="main-content">
+        <% if (flash) { %>
+            <div class="flash flash-<%= flash.type %> rise-in">
+                <%= flash.message %>
+            </div>
+        <% } %>
