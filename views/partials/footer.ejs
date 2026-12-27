@@ -1,8 +1,15 @@
+<%#
+    views/partials/footer.ejs
+    Closing half of the signed-in page layout (opened in partials/header.ejs).
+    Include at the END of every page with: include('partials/footer')
+%>
     </main>
-</div>
+</div><!-- /.app-shell -->
 
+<!-- Shared page behaviours (auto-hiding flash messages, etc.) -->
 <script src="<%= baseUrl %>/assets/js/script.js"></script>
 <script>
+    // Replace every <i data-lucide="..."> placeholder with its SVG icon.
     lucide.createIcons();
 </script>
 </body>

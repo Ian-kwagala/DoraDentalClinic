@@ -1,8 +1,17 @@
+<%#
+    views/register_staff.ejs
+    Admin-only form for creating staff logins.
+    Rendered by GET/POST /auth/register_staff.php in server.ts.
+    Expects: pageTitle, error (string or null), flash, and
+    form = { full_name, email, role } to re-fill fields after a failed
+    submission. The password is intentionally never re-filled.
+%>
 <%- include('partials/header') %>
 
 <h2 class="font-display" style="margin-bottom:4px;">Register Staff Account</h2>
 <p style="color:var(--muted-foreground);margin-bottom:24px;font-size:13.5px;">Admin-only: create login access for a dentist or receptionist.</p>
 
+<!-- Validation error from the last submission (success uses the flash banner in the header) -->
 <% if (error) { %>
     <div class="flash flash-error"><%= error %></div>
 <% } %>
@@ -20,10 +29,12 @@
                    value="<%= form.email %>">
         </div>
         <div class="form-group">
+            <!-- minlength mirrors MIN_PASSWORD_LENGTH in src/config.ts (also checked on the server) -->
             <label class="form-label" for="password">Temporary password</label>
             <input class="form-input" type="password" id="password" name="password" required minlength="8">
         </div>
         <div class="form-group">
+            <!-- Values must match VALID_ROLES in src/constants.ts; the previous choice is re-selected on error -->
             <label class="form-label" for="role">Role</label>
             <select class="form-input" id="role" name="role" required>
                 <option value="">Select role…</option>

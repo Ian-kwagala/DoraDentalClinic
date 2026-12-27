@@ -1,5 +1,13 @@
+<%#
+    views/dashboard.ejs
+    Landing page after sign-in. Rendered by GET /reports/dashboard.php.
+    Expects: pageTitle, flash (plus the global locals used by the header).
+    Placeholder content for now — each new module will add its own
+    summary cards here.
+%>
 <%- include('partials/header') %>
 
+<!-- Greeting: uses the first word of the user's name -->
 <h2 class="font-display rise-in" style="margin-bottom:4px;">
     Welcome back, <%= user.full_name.split(' ')[0] %> 👋
 </h2>
@@ -9,6 +17,7 @@
     modules will populate this dashboard as each phase is built.
 </p>
 
+<!-- Build-progress card (static text; update as phases are completed) -->
 <div class="card rise-in" style="max-width:480px;">
     <strong>System status</strong>
     <p style="color:var(--muted-foreground);font-size:13px;margin-top:6px;">

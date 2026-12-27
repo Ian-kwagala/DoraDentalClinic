@@ -1,3 +1,13 @@
+<%#
+    views/partials/header.ejs
+    Opening half of the signed-in page layout: <head>, the sidebar and the
+    start of <main>. Pair with partials/footer.ejs.
+
+    Expects: pageTitle, flash (from the route) and appName, baseUrl,
+    menuItems, user, ucfirst (set for every request in server.ts).
+    Only include on pages protected by requireLogin/requireRole, because
+    it reads `user`.
+-%>
 <!DOCTYPE html>
 <html lang="en">
 <head>

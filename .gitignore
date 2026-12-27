@@ -1,0 +1,15 @@
+# Dependencies (reinstall with `npm install`)
+node_modules/
+
+# Compiled output from `npm run build`
+dist/
+
+# Local environment files contain secrets — never commit them.
+# (.env.example is the safe template and IS committed.)
+.env
+.env.*
+!.env.example
+
+# Logs and OS/editor clutter
+*.log
+.DS_Store

@@ -1,16 +1,24 @@
+// TypeScript compiler settings (tsconfig.json allows comments).
 {
   "compilerOptions": {
+    // Modern JavaScript output, supported by Node 22.
     "target": "ES2022",
+    // Native ES modules — this is why local imports end in ".js".
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
+    // `npm run build` writes compiled JavaScript here.
     "outDir": "dist",
     "rootDir": ".",
+    // Strict type checking catches bugs early.
     "strict": true,
+    // Allows `import express from 'express'` for CommonJS packages.
     "esModuleInterop": true,
+    // Don't type-check third-party .d.ts files (faster builds).
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true
   },
+  // Only compile the server and its modules (views are EJS, not TS).
   "include": ["server.ts", "src/**/*.ts"],
   "exclude": ["node_modules", "dist"]
 }

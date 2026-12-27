@@ -1,3 +1,11 @@
+<%#
+    views/login.ejs
+    Staff sign-in page (standalone — does not use the sidebar layout).
+    Rendered by GET/POST /auth/login.php in server.ts.
+
+    Expects: error (string or null), email (to re-fill the field after a
+    failed attempt) and appName, baseUrl (global locals).
+-%>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,9 +15,12 @@
     <meta name="description" content="Dental Clinic Management System managing staff authentication, role-based access, patient records, appointments, clinical records, billing, and notifications.">
     <meta property="og:title" content="Sign in · <%= appName %>">
     <meta property="og:description" content="Dental Clinic Management System managing staff authentication, role-based access, patient records, appointments, clinical records, billing, and notifications.">
+    <!-- Fonts: Sora for headings, Manrope for body text -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide icon library (turns <i data-lucide> tags into SVG icons) -->
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <!-- Shared app styles -->
     <link rel="stylesheet" href="<%= baseUrl %>/assets/css/style.css">
 </head>
 <body>

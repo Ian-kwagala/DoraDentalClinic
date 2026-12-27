@@ -1,11 +1,19 @@
 /**
  * server.ts
- * Express + EJS Node.js server migrated from the original PHP/MySQL DCMS app.
- * Listens on 0.0.0.0:3000 for AI Studio.
+ * -----------------------------------------------------------------------
+ * Application entry point: an Express + EJS web server that replaces the
+ * original PHP/MySQL DCMS pages. Each route below notes which PHP file it
+ * replaces; the old ".php" URLs are kept so existing links still work.
+ *
+ * Listens on 0.0.0.0 (all interfaces) so it is reachable from AI Studio
+ * and containers. Run with `npm start`.
  */
 
+// Load and validate configuration FIRST. This reads .env and exits early
+// if required secrets are missing, before any other module runs.
+import { MIN_PASSWORD_LENGTH, PORT, SESSION_SECRET } from './src/config.js';
+
 import bcrypt from 'bcryptjs';
-import crypto from 'node:crypto';
 import path from 'node:path';
 import express, { type Request, type Response } from 'express';
 import session from 'express-session';
@@ -31,35 +39,47 @@ import { flashGet, flashSet, ucfirst } from './src/functions.js';
 import { createUser, findUserByEmail } from './src/store.js';
 
 const app = express();
-const PORT = Number(process.env.PORT) || 3000;
 const HOST = '0.0.0.0';
-const SESSION_SECRET =
-  process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 
+// Paths to views/ and assets/ are resolved from the directory the server
+// is started in (the project root when using `npm start`).
 const ROOT_DIR = process.cwd();
 
+// ---------------------------------------------------------------------------
+// App configuration & middleware
+// ---------------------------------------------------------------------------
+
+// Trust the first proxy (AI Studio / Cloud Run) so req.secure and client
+// IPs reflect the original HTTPS request, not the internal hop.
 app.set('trust proxy', 1);
 app.set('view engine', 'ejs');
 app.set('views', path.join(ROOT_DIR, 'views'));
 
+// Parse HTML form posts and JSON request bodies into req.body.
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
+
+// Serve CSS, JS and images from /assets.
 app.use('/assets', express.static(path.join(ROOT_DIR, 'assets')));
 
+// Cookie-based sessions. The signing secret comes from src/config.ts.
+// NOTE: the default MemoryStore loses sessions on restart and isn't meant
+// for production — switch to a persistent store along with the database.
 app.use(
   session({
     secret: SESSION_SECRET,
-    resave: false,
-    saveUninitialized: false,
-    proxy: true,
+    resave: false,             // don't re-save unchanged sessions
+    saveUninitialized: false,  // don't create sessions for anonymous visitors
+    proxy: true,               // honour X-Forwarded-Proto for secure cookies
     cookie: {
-      httpOnly: true,
-      maxAge: 1000 * 60 * 60 * 8,
+      httpOnly: true,                // not readable from browser JavaScript
+      maxAge: 1000 * 60 * 60 * 8,    // 8 hours ≈ one clinic shift
     },
   })
 );
 
-// Ensure session cookies work both over HTTPS (AI Studio preview iframe) and local HTTP
+// Ensure session cookies work both over HTTPS (AI Studio preview iframe,
+// which needs SameSite=None + Secure) and over plain local HTTP (Lax).
 app.use((req, _res, next) => {
   const isHttps =
     req.secure || req.headers['x-forwarded-proto'] === 'https';
@@ -73,7 +93,7 @@ app.use((req, _res, next) => {
   next();
 });
 
-// Shared template locals
+// Variables available in every EJS template without passing them each time.
 app.use((req, res, next) => {
   res.locals.appName = APP_NAME;
   res.locals.baseUrl = BASE_URL;
@@ -83,7 +103,12 @@ app.use((req, res, next) => {
   next();
 });
 
-// Entry point (replaces index.php)
+// ---------------------------------------------------------------------------
+// Routes
+// ---------------------------------------------------------------------------
+
+// Entry point (replaces index.php): send users to the dashboard if signed
+// in, otherwise to the login page.
 app.get(['/', '/index.php'], (req: Request, res: Response) => {
   if (currentUser(req)) {
     res.redirect(`${BASE_URL}/reports/dashboard.php`);
@@ -92,8 +117,9 @@ app.get(['/', '/index.php'], (req: Request, res: Response) => {
   }
 });
 
-// Login page (replaces auth/login.php)
+// Login page (replaces auth/login.php) — show the form.
 app.get(['/auth/login.php', '/auth/login'], (req: Request, res: Response) => {
+  // Already signed in? Skip the form.
   if (currentUser(req)) {
     res.redirect(`${BASE_URL}/reports/dashboard.php`);
     return;
@@ -101,6 +127,7 @@ app.get(['/auth/login.php', '/auth/login'], (req: Request, res: Response) => {
   res.render('login', { error: null, email: '' });
 });
 
+// Login form submission — verify credentials and start a session.
 app.post(
   ['/auth/login.php', '/auth/login'],
   async (req: Request, res: Response) => {
@@ -127,6 +154,8 @@ app.post(
         res.redirect(`${BASE_URL}/reports/dashboard.php`);
         return;
       }
+      // Same message for unknown email and wrong password, so the form
+      // can't be used to discover which staff emails exist.
       res.render('login', {
         error: 'Invalid email or password.',
         email,
@@ -141,7 +170,7 @@ app.post(
   }
 );
 
-// Logout (replaces auth/logout.php)
+// Logout (replaces auth/logout.php).
 app.get(
   ['/auth/logout.php', '/auth/logout'],
   async (req: Request, res: Response) => {
@@ -150,7 +179,7 @@ app.get(
   }
 );
 
-// Dashboard (replaces reports/dashboard.php)
+// Dashboard (replaces reports/dashboard.php) — any signed-in staff member.
 app.get(
   ['/reports/dashboard.php', '/reports/dashboard'],
   requireLogin,
@@ -162,7 +191,7 @@ app.get(
   }
 );
 
-// Register staff (replaces auth/register_staff.php) — Admin only
+// Register staff (replaces auth/register_staff.php) — Admin only. Show the form.
 app.get(
   ['/auth/register_staff.php', '/auth/register_staff'],
   requireRole([ROLE_ADMIN]),
@@ -176,6 +205,7 @@ app.get(
   }
 );
 
+// Register staff form submission — validate input, then create the account.
 app.post(
   ['/auth/register_staff.php', '/auth/register_staff'],
   requireRole([ROLE_ADMIN]),
@@ -185,8 +215,10 @@ app.post(
     const password = String(req.body?.password ?? '');
     const role = String(req.body?.role ?? '') as StaffRole;
 
+    // Values to re-fill the form with if validation fails (never the password).
     const form = { full_name: fullName, email, role };
 
+    // All fields required, and the role must be one we recognise.
     if (
       fullName === '' ||
       email === '' ||
@@ -202,16 +234,18 @@ app.post(
       return;
     }
 
-    if (password.length < 8) {
+    // Same minimum length that is enforced for the seed admin password.
+    if (password.length < MIN_PASSWORD_LENGTH) {
       res.render('register_staff', {
         pageTitle: 'Register Staff',
-        error: 'Password must be at least 8 characters.',
+        error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`,
         flash: null,
         form,
       });
       return;
     }
 
+    // Emails are unique, including those of soft-deleted accounts.
     if (findUserByEmail(email)) {
       res.render('register_staff', {
         pageTitle: 'Register Staff',
@@ -223,8 +257,10 @@ app.post(
     }
 
     try {
+      // Only the bcrypt hash is stored (cost factor 10).
       const passwordHash = await bcrypt.hash(password, 10);
       createUser({ fullName, email, passwordHash, role });
+      // Post/Redirect/Get: redirect so refreshing doesn't resubmit the form.
       flashSet(req, 'success', `Staff account created for ${fullName}.`);
       res.redirect(`${BASE_URL}/auth/register_staff.php`);
     } catch (err) {
@@ -239,7 +275,13 @@ app.post(
   }
 );
 
-// Stub routes for unimplemented Phase 1-5 modules linked in sidebar
+// ---------------------------------------------------------------------------
+// Placeholder routes for modules not built yet (Phases 1–5)
+// ---------------------------------------------------------------------------
+// They already enforce the correct roles, and return 501 Not Implemented
+// until each module is built.
+
+// Patients & Appointments — all staff.
 app.all(
   [
     '/patients/list.php',
@@ -251,6 +293,7 @@ app.all(
   }
 );
 
+// Clinical records — admin and dentists only (sensitive medical data).
 app.all(
   ['/clinical/dental_chart.php'],
   requireRole([ROLE_ADMIN, ROLE_DENTIST]),
@@ -259,6 +302,7 @@ app.all(
   }
 );
 
+// Billing & notifications — admin and reception (front-desk work).
 app.all(
   ['/billing/invoice.php', '/notifications/log.php'],
   requireRole([ROLE_ADMIN, ROLE_RECEPTIONIST]),
@@ -267,6 +311,9 @@ app.all(
   }
 );
 
+// ---------------------------------------------------------------------------
+// Start the server
+// ---------------------------------------------------------------------------
 app.listen(PORT, HOST, () => {
   console.log(`${APP_NAME} running at http://${HOST}:${PORT}`);
 });
